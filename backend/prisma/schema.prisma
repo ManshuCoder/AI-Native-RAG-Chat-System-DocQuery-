@@ -1,0 +1,89 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String        @id @default(uuid())
+  email              String        @unique
+  name               String
+  passwordHash       String
+  role               String        @default("VIEWER") // OWNER, ADMIN, MEMBER, VIEWER
+  isVerified         Boolean       @default(false)
+  verificationCode   String?
+  resetTokenHash     String?
+  resetTokenExpires  DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  sessions           Session[]
+  documents          Document[]
+  chatSessions       ChatSession[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Document {
+  id           String                 @id @default(uuid())
+  filename     String
+  fileKey      String                 // Unique storage file path/pointer
+  mimeType     String
+  size         Int                    // File size in bytes
+  status       String                 @default("UPLOADING") // UPLOADING, PROCESSING, READY, FAILED
+  content      String?                // Extracted text content
+  userId       String
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunks       DocumentChunk[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  deletedAt    DateTime?              // Soft-delete supporting restoration
+  msgRelations ChatMessageDocument[]
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content    String   // Split page/section content
+  pageNumber Int?
+  embedding  String   // JSON string representing Float[] array
+}
+
+model ChatSession {
+  id        String        @id @default(uuid())
+  title     String
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model ChatMessage {
+  id            String                @id @default(uuid())
+  chatSessionId String
+  chatSession   ChatSession           @relation(fields: [chatSessionId], references: [id], onDelete: Cascade)
+  role          String                // USER, ASSISTANT
+  content       String
+  createdAt     DateTime              @default(now())
+  docsUsed      ChatMessageDocument[]
+}
+
+// Join table mapping messages to documents they referenced during response generation
+model ChatMessageDocument {
+  messageId  String
+  message    ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  documentId String
+  document   Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, documentId])
+}
