@@ -17,7 +17,6 @@ import {
   Sparkles,
   Search,
   HelpCircle,
-  FileCheck2,
   RefreshCw,
   LogOut
 } from "lucide-react";
@@ -748,7 +747,7 @@ export default function App() {
             {/* Clerk User Header */}
             <header className="flex items-center justify-between gap-3 px-4 py-2 border-b border-border bg-surface/80 backdrop-blur-sm">
               <span className="text-[10px] font-mono text-text-muted uppercase tracking-wider">DocQuery Workspace</span>
-              <UserButton afterSignOutUrl="/" />
+              <UserButton />
             </header>
             {/* Header / Alert Panel for unverified members */}
             {!user.isVerified && (
@@ -1057,7 +1056,7 @@ export default function App() {
                               const res = await apiFetch("/api/auth/verify", {
                                 method: "POST",
                                 headers: { "Content-Type": "application/json" },
-                                body: JSON.stringify({ code: sandboxCode || "123456" }),
+                                body: JSON.stringify({ code: "123456" }),
                               });
                               if (res.ok) {
                                 setUser({ ...user, isVerified: true });
