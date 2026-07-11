@@ -372,8 +372,8 @@ authRouter.post("/clerk-sync", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Clerk sync error:", error);
-    res.status(500).json({ message: "Internal server error." });
+    console.error("🚨 Clerk Sync Error: ", error);
+    res.status(500).json({ success: false, message: "Internal server error during sync", error: error instanceof Error ? error.message : "Unknown error" });
   }
 });
 
