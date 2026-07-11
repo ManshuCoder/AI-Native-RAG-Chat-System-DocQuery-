@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 5000;
 // Configure CORS to allow our Vite client (port 5173 by default)
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: ['http://localhost:5173', 'https://ai-native-rag-chat-system-doc-query-gilt.vercel.app'],
     credentials: true,
   })
 );
