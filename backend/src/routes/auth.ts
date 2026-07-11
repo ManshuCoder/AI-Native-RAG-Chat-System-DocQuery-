@@ -316,6 +316,21 @@ authRouter.post("/reset-password", authRateLimiter, async (req, res) => {
 // Called automatically after Clerk sign-in/sign-up to bridge Clerk auth into our RBAC system.
 authRouter.post("/clerk-sync", async (req, res) => {
   try {
+    // 1. Check Environment Variables
+    const requiredEnvVars = ["DATABASE_URL", "SESSION_SECRET"];
+    const missing = requiredEnvVars.filter(key => !process.env[key]);
+    
+    if (missing.length > 0) {
+      return res.status(500).json({ 
+        success: false, 
+        message: "Missing Environment Variables", 
+        missing 
+      });
+    }
+
+    // 2. Ensure Database Connection is alive
+    await prisma.$connect();
+
     const { clerkId, email, name } = req.body as { clerkId?: string; email?: string; name?: string };
 
     if (!clerkId || !email) {
@@ -373,7 +388,12 @@ authRouter.post("/clerk-sync", async (req, res) => {
     });
   } catch (error) {
     console.error("🚨 Clerk Sync Error: ", error);
-    res.status(500).json({ success: false, message: "Internal server error during sync", error: error instanceof Error ? error.message : "Unknown error" });
+    res.status(500).json({ 
+      success: false, 
+      message: "Sync Crashed", 
+      error: error instanceof Error ? error.message : "Unknown error", 
+      stack: error instanceof Error ? error.stack : undefined 
+    });
   }
 });
 
